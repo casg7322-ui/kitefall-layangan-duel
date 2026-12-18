@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KITEFALL: Layangan Duel — cut five champions out of the sky</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#8fd8f2;
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;color:#17324a}
+  #stage{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:center;
+    background:linear-gradient(180deg,#aee6fa 0%,#dff6ff 34%,#fff6df 72%,#ffe9c4 100%);overflow:hidden}
+  .screen{width:1280px;height:720px;padding:8px 14px;display:flex;flex-direction:column}
+  button{font:inherit;cursor:pointer}
+  /* ---------- top bar ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;background:#fffdf4;border:3px solid #17324a;
+    border-radius:16px;padding:5px 14px;box-shadow:0 4px 0 #17324a22}
+  .rival-id{display:flex;align-items:center;gap:9px;min-width:212px}
+  .rival-id b{font-size:21px;letter-spacing:.5px}
+  .rival-id small{display:block;font-size:12px;color:#5a7186;font-weight:600}
+  .life{display:flex;align-items:center;gap:8px}
+  .life-num{font-size:42px;font-weight:900;line-height:1}
+  .rival-life .life-num{color:#d63c1e}.your-life .life-num{color:#0b7d5c}
+  .life-meta b{font-size:12px;letter-spacing:1.5px}
+  .life-meta small{font-size:11px;font-weight:700;color:#5a7186}
+  .life-bar{width:92px;height:10px;background:#e8eef2;border:2px solid #17324a;border-radius:6px;overflow:hidden}
+  .life-bar i{display:block;height:100%;background:#37c978}
+  .rival-life .life-bar i{background:#f2603c}
+  .rival-hand{display:flex;align-items:center;gap:2px;margin-left:2px}
+  .rival-hand small{font-size:11px;font-weight:700;color:#5a7186;margin-left:5px}
+  .back-mini{display:inline-flex;background:#17324a;border-radius:5px;padding:2px}
+  .duel-badge{margin-left:auto;text-align:center;background:#ffd23f;border:3px solid #17324a;border-radius:12px;
+    padding:3px 16px;font-weight:900;font-size:15px;line-height:1.15}
+  .duel-badge span{font-size:13px;color:#7a5a00}
+  .top-btns{display:flex;gap:6px}
+  .top-btns button{background:#fff;border:2px solid #17324a;border-radius:9px;padding:6px 10px;font-weight:800;font-size:13px}
+  /* ---------- table grid ---------- */
+  .table-grid{display:grid;grid-template-columns:202px 1fr 258px;gap:10px;margin-top:7px;flex:1;min-height:0}
+  .col-left,.col-right{display:flex;flex-direction:column;gap:8px;min-height:0}
+  .panel{background:#fffdf4ee;border:3px solid #17324a;border-radius:14px;padding:7px 11px}
+  .panel h3{font-size:14px;letter-spacing:1px;margin-bottom:6px}
+  .panel-note{font-size:11.5px;color:#5a7186;font-weight:600;margin-top:5px}
+  .wheel-row{display:flex;align-items:center;gap:5px;margin:4px 0;font-size:11px}
+  .wheel-row b{font-size:11px;white-space:nowrap}
+  .chip{color:#fff;font-weight:900;border-radius:7px;padding:2px 6px;font-size:11px;white-space:nowrap}
+  .combos div{display:flex;justify-content:space-between;gap:6px;font-size:12.5px;padding:2px 0;white-space:nowrap;border-bottom:1px dashed #d8cfae}
+  .combos span{font-weight:900;color:#d63c1e}
+  .counts div{font-size:12.5px;padding:1.5px 0;white-space:nowrap}
+  .intent{background:#ffe9c4}.intent p{font-size:14.5px;font-weight:700;line-height:1.3}
+  .intent small{font-size:12px;color:#7a5a00;font-weight:600}
+  .hint{background:#d9f4f8}.hint p{font-size:14.5px;font-weight:800;line-height:1.3}
+  .reveal-btn{background:#f2603c;color:#fff;border:4px solid #17324a;border-radius:16px;padding:9px 8px;
+    font-size:23px;font-weight:900;letter-spacing:.5px;box-shadow:0 5px 0 #17324a}
+  .reveal-btn small{display:block;font-size:12px;font-weight:700;opacity:.9}
+  .reveal-btn:active{transform:translateY(3px);box-shadow:0 2px 0 #17324a}
+  .reveal-btn.next{background:#0b9d6e}
+  .log{flex:1;overflow:hidden}
+  .log p{font-size:11px;font-weight:600;line-height:1.25;padding:2px 0;border-bottom:1px dashed #e2d9bd}
+  /* ---------- lanes ---------- */
+  .lanes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:9px;min-height:0}
+  .lane{justify-content:space-between;background:#ffffffb8;border:3px solid #17324a;border-radius:16px;padding:7px 8px;display:flex;flex-direction:column}
+  .lane header{display:flex;justify-content:space-between;align-items:center;gap:4px}
+  .lane header b{font-size:14.5px;letter-spacing:.3px}
+  .weather{color:#fff;font-weight:900;font-size:11.5px;border-radius:7px;padding:2px 7px;white-space:nowrap}
+  .lane-row{display:flex;gap:6px;justify-content:center;align-items:center;min-height:122px;padding:2px 0}
+  .lane-score{display:flex;align-items:center;justify-content:center;gap:10px;background:#17324a;color:#fff;
+    border-radius:11px;padding:2px 8px}
+  .score-you{font-size:29px;font-weight:900;color:#7dffb0;line-height:1}
+  .score-rival{font-size:29px;font-weight:900;color:#ffb59d;line-height:1}
+  .score-vs{font-size:11px;font-weight:900;letter-spacing:1px}
+  .lane-parts{font-size:11px;font-weight:700;color:#5a7186;text-align:center;min-height:15px}
+  .empty-slot{border:2.5px dashed #9db8c9;border-radius:12px;color:#5a7186;font-weight:700;font-size:12.5px;
+    padding:16px 10px;text-align:center}
+  .verdict{text-align:center;font-weight:900;font-size:15px;border-radius:9px;padding:3px;margin-top:4px}
+  .verdict.win{background:#c9f7d8;color:#0b6b45}.verdict.lose{background:#ffd9cf;color:#a52a10}
+  .verdict.tie{background:#e8eef2;color:#41586c}
+  /* ---------- cards ---------- */
+   .card{position:relative;background:linear-gradient(180deg,#fff 55%,var(--suit-soft));
+    border:3.5px solid var(--suit-dark);border-radius:14px;padding:5px 8px;width:128px;height:146px;
+    display:flex;flex-direction:column;box-shadow:0 4px 0 #0002;flex:none;overflow:hidden}
+  .card.mini{width:90px;height:116px;padding:4px 5px;border-width:3px;border-radius:11px}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start}
+  .card-value{font-size:31px;font-weight:900;line-height:.95;color:var(--suit-dark)}
+  .mini .card-value{font-size:25px}
+  .card-cost{color:#e8a400;font-size:13px;letter-spacing:1px;text-align:right}
+  .card-cost small{display:block;color:#17324a;font-weight:900;font-size:11px}
+  .card-art{display:flex;justify-content:center;margin:0}
+  .card-art svg{width:33px;height:33px}
+  .mini .card-art svg{width:30px;height:30px}
+  .card-suit{font-weight:900;font-size:13px;color:var(--suit-dark);letter-spacing:1px;text-align:center}
+  .mini .card-suit{font-size:10.5px}
+  .card-name{font-weight:900;font-size:13.5px;text-align:center;line-height:1.05}
+  .mini .card-name{font-size:11px}
+  .card-text{font-size:10px;font-weight:600;color:#41586c;text-align:center;line-height:1.15;flex:1}
+  .mini .card-text{display:none}.mini .card-rarity{display:none}
+  .card-rarity{font-size:10px;font-weight:900;letter-spacing:1.2px;color:#8a6d1f;text-align:center}
+  .rarity-rare{border-color:#e8a400;box-shadow:0 0 0 2px #ffd23f,0 4px 0 #0002}
+  .rarity-legend{border-color:#8a4fd3;box-shadow:0 0 0 3px #ffd23f,0 4px 0 #0002}
+  .tags{position:absolute;top:3px;left:0;right:0;display:flex;gap:4px;justify-content:center;z-index:2}
+  .tag{font-size:10px;font-weight:900;letter-spacing:.6px;color:#fff;border:2px solid #17324a;border-radius:7px;padding:1px 6px}
+  .tag-counter{background:#d63c1e}.tag-hint{background:#0b9d6e}.tag-no{background:#5a7186}
+  .facedown{background:repeating-linear-gradient(45deg,#1d425f 0 10px,#17324a 10px 20px);
+    border-color:#17324a;align-items:center;justify-content:center;color:#ffd23f}
+  .fd-q{font-size:30px;font-weight:900}
+  .hand-card{cursor:pointer;transition:transform .12s}
+  .hand-card:hover{transform:translateY(-12px) rotate(-1deg)}
+  .hand-card.selected{transform:translateY(-18px);outline:4px solid #ffd23f}
+  .hand-card.unaffordable{filter:grayscale(.55);opacity:.72}
+  .placed{cursor:pointer;animation:pop .25s}
+  @keyframes pop{from{transform:scale(.7) rotate(-4deg)}to{transform:scale(1)}}
+  /* ---------- hand bar ---------- */
+  .handbar{margin-top:6px;background:#fffdf4;border:3px solid #17324a;border-radius:16px;
+    padding:6px 14px 7px;display:flex;gap:16px;align-items:center}
+  .hand-label{min-width:150px}
+  .hand-label b{font-size:17px;letter-spacing:1px}
+  .hand-label .tension{display:block;font-weight:900;color:#b57a00;font-size:15px;margin:3px 0}
+  .hand-label small{font-size:11.5px;color:#5a7186;font-weight:600;line-height:1.3;display:block}
+  .hand{display:flex;gap:12px;justify-content:center;flex:1;padding-top:2px}
+  .empty-slot.big{font-size:17px;padding:34px 30px}
+  /* ---------- title / draft / end ---------- */
+  .title-screen,.end-screen{flex-direction:row;gap:26px;padding:26px 34px}
+  .title-left,.end-left{width:620px;display:flex;flex-direction:column;justify-content:center;gap:13px}
+  .title-right,.end-right{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px}
+  .title-kicker,.end-kicker{font-weight:900;letter-spacing:2px;font-size:14px;color:#b53a1e}
+  .wordmark{font-size:118px;font-weight:900;letter-spacing:-2px;line-height:.92;color:#17324a}
+  .wordmark span{color:#f2603c}
+  .end-title{font-size:96px;font-weight:900;line-height:.95;color:#17324a}
+  .end-title span{color:#0b9d6e}.defeat .end-title span{color:#d63c1e}
+  .tagline,.end-sub{font-size:21px;font-weight:700;color:#41586c;line-height:1.3}
+  .pills{display:flex;flex-wrap:wrap;gap:7px}
+  .pills span{background:#17324a;color:#fff;font-weight:800;font-size:13.5px;border-radius:999px;padding:5px 13px}
+  .howto p{font-size:15px;line-height:1.45;font-weight:600;margin:3px 0}
+  .start-btn{background:#f2603c;color:#fff;border:4px solid #17324a;border-radius:16px;padding:15px 26px;
+    font-size:25px;font-weight:900;box-shadow:0 6px 0 #17324a;align-self:flex-start}
+  .seed-line{font-size:12.5px;font-weight:700;color:#5a7186}
+  .hero-kites{width:100%;height:auto}
+  .ladder-title{font-size:17px;letter-spacing:1px}
+  .ladder{display:flex;flex-direction:column;gap:7px}
+  .rung{display:flex;align-items:center;gap:11px;background:#fffdf4;border:3px solid #17324a;border-radius:13px;padding:5px 12px}
+  .rung b{font-size:16.5px}.rung small{display:block;font-size:12px;color:#5a7186;font-weight:700}
+  .rung-state{margin-left:auto;font-weight:900;font-size:13px}
+  .rung.done{opacity:.62}.rung.done .rung-state{color:#0b9d6e}
+  .rung.now{outline:4px solid #ffd23f}.rung.now .rung-state{color:#d63c1e}
+  .ladder.compact .rung{padding:2px 9px}.ladder.compact .rung b{font-size:13.5px}
+  .draft-screen{align-items:center;justify-content:center;gap:16px;padding:30px 60px}
+  .draft-title{font-size:58px;font-weight:900;color:#17324a}
+  .draft-sub{font-size:19px;font-weight:700;color:#41586c;text-align:center}
+  .boon-row{display:flex;gap:18px}
+  .boon{width:300px;background:#fffdf4;border:4px solid #17324a;border-radius:20px;padding:22px 18px;
+    box-shadow:0 6px 0 #17324a33;text-align:center}
+  .boon:hover{transform:translateY(-5px);outline:4px solid #ffd23f}
+  .boon-icon{font-size:58px}.boon b{font-size:24px;display:block;margin:6px 0}
+  .boon p{font-size:16px;font-weight:600;color:#41586c;line-height:1.35}
+  .boon small{font-weight:900;color:#8a6d1f}
+  .draft-bottom{display:flex;gap:26px;align-items:center;width:100%}
+  .draft-ladder{flex:1}
+  .stats{background:#fffdf4;border:3px solid #17324a;border-radius:14px;padding:10px 16px}
+  .stats div{display:flex;justify-content:space-between;font-size:15.5px;padding:3.5px 0;border-bottom:1px dashed #e2d9bd}
+  .stats span{font-weight:600;color:#5a7186}.stats b{font-weight:900}
+  .defeat-portrait{display:flex;justify-content:center}
+  .overlay{position:absolute;inset:0;background:#17324a99;display:flex;align-items:center;justify-content:center;z-index:9}
+  .help-card{background:#fffdf4;border:4px solid #17324a;border-radius:20px;padding:26px 32px;width:640px}
+  .help-card h2{font-size:30px;margin-bottom:10px}
+  .help-card p{font-size:16px;line-height:1.45;font-weight:600;margin:8px 0}
+  .help-card button{background:#f2603c;color:#fff;border:3px solid #17324a;border-radius:12px;
+    padding:10px 24px;font-weight:900;font-size:17px;margin-top:8px}
+  body.no-anim *{animation:none!important;transition:none!important}
+</style>
+</head>
+<body>
+<main id="stage" aria-label="KITEFALL: Layangan Duel, an Indonesian kite-fighting card game"></main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
